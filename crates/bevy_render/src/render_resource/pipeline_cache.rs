@@ -653,6 +653,7 @@ impl PipelineCache {
                             constants: &vertex_constants,
                             zero_initialize_workgroup_memory: descriptor
                                 .zero_initialize_workgroup_memory,
+                            ..Default::default()
                         },
                     },
                     fragment: fragment_data.as_ref().map(
@@ -664,6 +665,7 @@ impl PipelineCache {
                                 constants,
                                 zero_initialize_workgroup_memory: descriptor
                                     .zero_initialize_workgroup_memory,
+                                ..Default::default()
                             },
                         },
                     ),
@@ -729,6 +731,7 @@ impl PipelineCache {
                         constants: &constants,
                         zero_initialize_workgroup_memory: descriptor
                             .zero_initialize_workgroup_memory,
+                        ..Default::default()
                     },
                     cache: cache.as_deref(),
                 };
@@ -846,6 +849,7 @@ impl PipelineCache {
                                 constants,
                                 zero_initialize_workgroup_memory: descriptor
                                     .zero_initialize_workgroup_memory,
+                                ..Default::default()
                             },
                         }),
                     mesh: RawMeshState {
@@ -855,6 +859,7 @@ impl PipelineCache {
                             constants: &mesh_constants,
                             zero_initialize_workgroup_memory: descriptor
                                 .zero_initialize_workgroup_memory,
+                            ..Default::default()
                         },
                     },
                     fragment: fragment_data.as_ref().map(
@@ -866,6 +871,7 @@ impl PipelineCache {
                                 constants,
                                 zero_initialize_workgroup_memory: descriptor
                                     .zero_initialize_workgroup_memory,
+                                ..Default::default()
                             },
                         },
                     ),
