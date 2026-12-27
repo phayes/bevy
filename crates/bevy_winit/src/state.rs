@@ -513,12 +513,17 @@ impl ApplicationHandler<WinitUserEvent> for WinitAppRunnerState {
     }
 
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
-        // Drop windows while event loop is still active, before TLS destruction.
-        // Prevents panic on macOS when exiting from exclusive fullscreen.
-        WINIT_WINDOWS.with(|ww| ww.borrow_mut().windows.clear());
-
+        // With pipelined rendering, clearing the main world waits for the render thread
+        // to finish its last frame. Keep the windows alive until then. On macOS, if the
+        // render thread drops the last reference, it waits for the main thread in turn.
+        let windows = WINIT_WINDOWS.take();
         let world = self.world_mut();
         world.clear_all();
+
+        // Drop the windows while the event loop is still active. On macOS, leaving
+        // exclusive fullscreen restores the display mode and can trigger callbacks
+        // that panic if thread-local storage is already being torn down.
+        drop(windows);
     }
 }
 

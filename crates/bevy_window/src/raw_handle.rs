@@ -33,6 +33,14 @@ impl<W: Send + Sync + 'static> WindowWrapper<W> {
             ty: PhantomData,
         }
     }
+
+    /// Returns `true` if a [`RawHandleWrapper`] or one of its clones still keeps this window alive.
+    ///
+    /// If this returns `false`, dropping this wrapper now also drops the window
+    /// on the current thread. On macOS, do this on the main thread to avoid a hang.
+    pub fn is_shared(&self) -> bool {
+        Arc::strong_count(&self.reference) > 1
+    }
 }
 
 impl<W: 'static> Deref for WindowWrapper<W> {
@@ -189,5 +197,44 @@ impl fmt::Debug for DisplayHandleResource {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("DisplayHandleResource")
             .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use raw_window_handle::{WebDisplayHandle, WebWindowHandle};
+
+    struct TestWindow;
+
+    impl HasWindowHandle for TestWindow {
+        fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+            // SAFETY: A web window handle contains only a numeric ID. The test never looks it up.
+            Ok(unsafe { WindowHandle::borrow_raw(WebWindowHandle::new(1).into()) })
+        }
+    }
+
+    impl HasDisplayHandle for TestWindow {
+        fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+            // SAFETY: A web display handle is empty, so it has no pointers to validate.
+            Ok(unsafe { DisplayHandle::borrow_raw(WebDisplayHandle::new().into()) })
+        }
+    }
+
+    #[test]
+    fn window_is_shared_until_last_handle_is_dropped() {
+        let window = WindowWrapper::new(TestWindow);
+        assert!(!window.is_shared());
+
+        let handle = RawHandleWrapper::new(&window).unwrap();
+        let render_handle = handle.clone();
+        assert!(window.is_shared());
+
+        // The renderer can still use its copy after the app drops the original handle.
+        drop(handle);
+        assert!(window.is_shared());
+
+        drop(render_handle);
+        assert!(!window.is_shared());
     }
 }
